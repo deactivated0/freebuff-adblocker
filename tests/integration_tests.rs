@@ -13,46 +13,85 @@ fn temp_test_dir(name: &str) -> PathBuf {
     dir
 }
 
+fn synthetic_sample(patch_id: usize, rotated: bool) -> &'static [u8] {
+    match (patch_id, rotated) {
+        (1, false) => b"uJ=()=>{if(CA)return!0;",
+        (1, true) => b"uJ=()=>{if(CA)return!0;",
+        (2, false) => b"yyA=(H={})=>{if(H.isFreebuff??CA)return jH.info(\"[gravity] Ads: disable refused",
+        (2, true) => b"xiA=(H={})=>{if(H.isFreebuff??CA)return bH.info(\"[gravity] Ads: disable refused",
+        (3, false) => b"yRA={mode:\"DEFAULT\",adsEnabled:!0}",
+        (3, true) => b"HpA={mode:\"DEFAULT\",adsEnabled:!0}",
+        (4, false) => b"async function hY(H){let A=zL();if(!A)return jH.warn(\"[ads] No auth token",
+        (4, true) => b"async function fR(H){let A=ZL();if(!A)return bH.warn(\"[ads] No auth token",
+        (5, false) => b"async function iaL(H=fetch,A=ZM){let $=zL();if(!$)return\"control\";",
+        (5, true) => b"async function naL(H=fetch,A=SE){let $=ZL();if(!$)return\"control\";",
+        (6, false) => b"fzL=({ad:H,width:A,expanded:$=!1,chordHint:L,onToggle:_,onClick:f,onImpression:I})=>",
+        (6, true) => b"UbL=({ad:H,width:A,expanded:$=!1,chordHint:L,onToggle:_,onClick:f,onImpression:I})=>",
+        (7, false) => b"function dRL(H){let A=H.terminalHeight<=17;return!H.enabled||A&&!H.isFreeMode}",
+        (7, true) => b"function jZL(H){let A=H.terminalHeight<=17;return!H.enabled||A&&!H.isFreeMode}",
+        (8, false) => b"function IcA({width:H,variant:A,placementId:$=tX.cliSplash,enabled:L=st(\"cliSplash\"),getServed:_,open:f=Kf}){",
+        (8, true) => b"function alA({width:H,variant:A,placementId:$=vP.cliSplash,enabled:L=D6(\"cliSplash\"),getServed:_,open:f=rf}){",
+        (9, false) => b"function obA({placementId:H=tX.cliStatusline,enabled:A=st(\"cliStatusline\"),getServed:$,open:L=Kf,dealsLive:_}){",
+        (9, true) => b"function xkA({placementId:H=vP.cliStatusline,enabled:A=D6(\"cliStatusline\"),getServed:$,open:L=rf,dealsLive:_}){",
+        (10, false) => b"function vkH(H,A){return q4$[H]||G4$(A).has(H)}",
+        (10, true) => b"function UnH(H,A){return $6$[H]||_6$(A).has(H)}",
+        (11, false) => b"function FA$(H,A){if(H.questions.some((_)=>!wc.includes(_.kind)))return null;",
+        (11, true) => b"function J_$(H,A){if(H.questions.some((_)=>!Gi.includes(_.kind)))return null;",
+        (12, false) => b"let T=H.findIndex((B)=>B.id===\"review\");if(!_||!I||T<0)return H;let v=[...H];",
+        (12, true) => b"let B=H.findIndex((C)=>C.id===\"review\");if(!_||!M||B<0)return H;let t=[...H];",
+        (13, _) => b"function BJ(H){return H.type===\"sponsored-proposal\"}",
+        (14, false) => b"function MA$(H,A){if(!H.show||H.questions.length===0)return null;",
+        (14, true) => b"function eL$(H,A){if(!H.show||H.questions.length===0)return null;",
+        (15, false) => b"_1$=({width:H})=>{let A=YU((L)=>L.survey);if(!YU((L)=>L.eligible)||!A||A.status!==\"asking\")return null;return Z(tiL,{state:A,width:H})};",
+        (15, true) => b"iM$=({width:H})=>{let A=FJ((L)=>L.survey);if(!FJ((L)=>L.eligible)||!A||A.status!==\"asking\")return null;return O(SoL,{state:A,width:H})};",
+        (16, false) => b"b0H=({ad:H,width:A,variant:$=\"card\",onClick:L,onImpression:_})=>",
+        (16, true) => b"p1H=({ad:H,width:A,variant:$=\"card\",onClick:L,onImpression:_})=>",
+        (17, false) => b"BeA=({ad:H,onClick:A,onImpression:$,arm:L=\"control\",expanded:_=!1,chordHint:f,panelRows:I=0,onToggle:D,onDockClick:E,onClose:M})=>",
+        (17, true) => b"I$$=({ad:H,onClick:A,onImpression:$,arm:L=\"control\",expanded:_=!1,chordHint:f,panelRows:I=0,onToggle:D,onDockClick:E,onClose:M})=>",
+        _ => unreachable!(),
+    }
+}
+
 #[test]
-fn test_all_15_patches_exact_length_and_validity() {
-    assert_eq!(ALL_PATCHES.len(), 15);
+fn test_all_17_patches_across_versions_and_length_invariant() {
+    assert_eq!(ALL_PATCHES.len(), 17);
     for (i, p) in ALL_PATCHES.iter().enumerate() {
         assert_eq!(p.id, i + 1, "Patch ID should match 1-based index");
-        assert_eq!(
-            p.original.len(),
-            p.replacement.len(),
-            "Patch #{} ({}) original and replacement must be identical length! (orig: {}, repl: {})",
-            p.id,
-            p.name,
-            p.original.len(),
-            p.replacement.len()
-        );
-        assert_ne!(
-            p.original, p.replacement,
-            "Patch #{} ({}) replacement must not be identical to original",
-            p.id, p.name
-        );
-        // Verify both original and replacement are valid UTF-8
-        std::str::from_utf8(p.original).expect("Original signature must be valid UTF-8");
-        std::str::from_utf8(p.replacement).expect("Replacement signature must be valid UTF-8");
+    }
+
+    for rotated in [false, true] {
+        let mut buf = Vec::new();
+        for patch in &ALL_PATCHES {
+            buf.extend_from_slice(b"var z=");
+            buf.extend_from_slice(synthetic_sample(patch.id, rotated));
+            buf.extend_from_slice(b"\n");
+        }
+        let orig_len = buf.len();
+        let applied = patch::apply_patches_in_memory(&mut buf).expect("apply must succeed");
+        assert_eq!(applied, 17);
+        assert_eq!(buf.len(), orig_len);
+        let scan = patch::scan_binary(&buf);
+        for res in &scan {
+            assert_eq!(res.state, SignatureState::AlreadyPatched);
+        }
     }
 }
 
 #[test]
 fn test_missing_signature_aborts_patching() {
-    // Buffer with only 12 of the 13 signatures (omitting patch #5 iaL)
     let mut buf = Vec::new();
     for patch in &ALL_PATCHES {
         if patch.id == 5 {
             buf.extend_from_slice(b"SOMETHING_ELSE_ENTIRELY;");
             continue;
         }
-        buf.extend_from_slice(patch.original);
+        buf.extend_from_slice(b"var z=");
+        buf.extend_from_slice(synthetic_sample(patch.id, true));
         buf.extend_from_slice(b";\n");
     }
 
     let scan = patch::scan_binary(&buf);
-    assert_eq!(scan.len(), 15);
+    assert_eq!(scan.len(), 17);
     let patch5_scan = scan.iter().find(|s| s.patch.id == 5).unwrap();
     assert_eq!(patch5_scan.state, SignatureState::Missing);
 
@@ -66,14 +105,14 @@ fn test_missing_signature_aborts_patching() {
 
 #[test]
 fn test_ambiguous_signature_aborts_patching() {
-    // Buffer with patch #1 duplicated twice
     let mut buf = Vec::new();
     for patch in &ALL_PATCHES {
-        buf.extend_from_slice(patch.original);
+        buf.extend_from_slice(b"var z=");
+        buf.extend_from_slice(synthetic_sample(patch.id, true));
         buf.extend_from_slice(b";\n");
         if patch.id == 1 {
-            // Duplicate original #1
-            buf.extend_from_slice(patch.original);
+            buf.extend_from_slice(b"var z2=");
+            buf.extend_from_slice(synthetic_sample(patch.id, true));
             buf.extend_from_slice(b";\n");
         }
     }
@@ -96,7 +135,7 @@ fn test_idempotent_patching_and_detection() {
     let mut buf = Vec::new();
     for patch in &ALL_PATCHES {
         buf.extend_from_slice(b"/* start */ ");
-        buf.extend_from_slice(patch.original);
+        buf.extend_from_slice(synthetic_sample(patch.id, true));
         buf.extend_from_slice(b" /* end */\n");
     }
 
@@ -112,7 +151,7 @@ fn test_idempotent_patching_and_detection() {
 
     // Apply patches
     let applied = patch::apply_patches_in_memory(&mut buf).expect("first apply must succeed");
-    assert_eq!(applied, 15);
+    assert_eq!(applied, 17);
     assert_eq!(buf.len(), orig_len, "Binary length must not change");
 
     // 2nd scan: all already patched
@@ -190,7 +229,7 @@ fn test_backup_and_restore_operations() {
     assert!(!bm.settings_backup_exists());
 
     // 1. First backup creates files
-    assert!(bm.backup_binary().unwrap());
+    assert!(bm.backup_binary(false).unwrap());
     assert!(bm.backup_settings().unwrap());
     assert!(bm.binary_backup_exists());
     assert!(bm.settings_backup_exists());
@@ -199,14 +238,17 @@ fn test_backup_and_restore_operations() {
     let bak_mode = fs::metadata(bm.binary_backup_path()).unwrap().permissions().mode() & 0o777;
     assert_eq!(bak_mode, 0o755);
 
-    // 2. Second backup does NOT overwrite existing backup
-    assert!(!bm.backup_binary().unwrap());
+    // 2. Second backup does NOT overwrite existing backup when same size or refresh=false
+    assert!(!bm.backup_binary(false).unwrap());
     assert!(!bm.backup_settings().unwrap());
 
     // 3. Modify live binary and settings
     bin_data.extend_from_slice(b"_MODIFIED");
     bm.write_atomic_binary(&bin_data).unwrap();
     fs::write(&settings_path, b"{\"adsEnabled\": false}").unwrap();
+
+    // Still preserved when refresh_if_size_differs = false (already patched)
+    assert!(!bm.backup_binary(false).unwrap());
 
     let cur_bin = fs::read(&binary_path).unwrap();
     assert!(cur_bin.ends_with(b"_MODIFIED"));
@@ -222,6 +264,13 @@ fn test_backup_and_restore_operations() {
 
     let restored_settings = fs::read_to_string(&settings_path).unwrap();
     assert_eq!(restored_settings, "{\"adsEnabled\": true}");
+
+    // 5. Simulate upstream size-changing update: refresh_if_size_differs = true updates .bak
+    let mut updated_bin = bin_data.clone();
+    updated_bin.extend_from_slice(b"_NEW_UPSTREAM_VERSION");
+    bm.write_atomic_binary(&updated_bin).unwrap();
+    assert!(bm.backup_binary(true).unwrap());
+    assert_eq!(fs::read(bm.binary_backup_path()).unwrap(), updated_bin);
 
     let _ = fs::remove_dir_all(dir);
 }

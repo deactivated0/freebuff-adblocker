@@ -9,19 +9,20 @@ This document describes the architectural analysis, binary structures, and patch
 ### Target Executable
 - **Target Path:** `~/.config/manicode/freebuff`
 - **Target Architecture:** ELF 64-bit LSB (x86-64)
-- **Target Size:** Exactly 138,442,880 bytes
+- **Target Size:** Version-specific (e.g., 138,442,880 bytes in v0.2.36; 138,721,408 bytes in v0.2.38)
 - **Engine:** Standalone Bun runtime embedding a bundled virtual asset filesystem (`bunfs`).
 
-### Bun Executable Constraints
+### Bun Executable & Version-Resilient Matching
 Bun single-file executables combine native machine code with an embedded bundle archive and an end-of-file trailer (`\n---- Bun! ----\n`). The trailer encodes fixed byte offsets into the executable:
 - **Size Invariance:** Any shift in file size alters trailer alignment, which breaks bunfs asset lookup and causes Bun to drop to its default command-line interface instead of running the terminal application. All byte replacements must be identical in length to the original signature (`orig.len() == repl.len()`).
-- **Syntax Integrity:** Minified JavaScript bundles frequently chain component declarations with comma operators. Modifying functions within expressions requires maintaining syntactically valid JavaScript (e.g., matching function parameters and using balanced dummy expressions) so that the JavaScript engine parses the bundle without syntax errors.
+- **Structural Anchor Matching:** Across Freebuff releases (such as v0.2.36 → v0.2.38), minified identifier names rotate while surrounding JS structures and string literals stay constant. `freebuff-patcher` uses SIMD-accelerated literal anchor searches combined with bounded identifier captures (`[A-Za-z0-9_$]{1..=8}`) and tagged comment padding so patches remain valid across minor version bumps.
+- **Syntax Integrity:** Minified JavaScript bundles frequently chain component declarations with comma operators inside `var` statements. Modifying functions within expressions requires valid `var` bindings (e.g., `fn=()=>null,fn_=(/*...*/)=>`) so strict-mode JS parsing succeeds without errors.
 
 ---
 
 ## 2. Identified Advertisement Surfaces
 
-Analytical inspection of the bundled code identified 15 discrete surfaces where promotional content, partner deals, or ad-serving network telemetry were integrated.
+Analytical inspection of the bundled code identified 17 discrete surfaces where promotional content, partner deals, surveys, or ad-serving network telemetry were integrated.
 
 ### Surface Breakdown
 
@@ -95,10 +96,20 @@ Analytical inspection of the bundled code identified 15 discrete surfaces where 
     - **Function:** Builds multi-step developer questionnaires (such as "Who pays for your dev tools?").
     - **Patch Effect:** Returns null immediately, preventing developer survey object instantiation and blocking state transition to asking mode.
 
-15. **Survey Box UI Component (`_1$`):**
+15. **Survey Box UI Component (`_1$` / `iM$`):**
     - **Component:** Survey box presentation container (`profile-survey-box.tsx`).
     - **Function:** Renders the survey questionnaire box with choice options and step indicators in the terminal layout.
     - **Patch Effect:** Evaluates to a null component (`()=>null`), preventing visual rendering of any survey containers.
+
+16. **Card, Inline & Link Ad Renderer (`b0H` / `p1H`):**
+    - **Component:** Core advertisement card and inline box renderer.
+    - **Function:** Renders bordered promotional cards (`Ad [Report N]`, headline, description, CTA link) used inside inline assistant responses, control-arm docks, and card fallbacks.
+    - **Patch Effect:** Replaced with a `var`-safe null renderer (`fn=()=>null,fn_=(/*c16...*/)=>`), eliminating all card, inline, and link ad boxes.
+
+17. **Bottom Dock Ad Wrapper (`BeA` / `I$$`):**
+    - **Component:** Persistent dock ad wrapper.
+    - **Function:** Dispatches bottom dock ad rendering between the `"control"` arm (card renderer) and `"expandable"` arm (dock panel).
+    - **Patch Effect:** Replaced with a `var`-safe null renderer (`fn=()=>null,fn_=(/*w17...*/)=>`), short-circuiting the entire bottom ad slot across every arm.
 
 ---
 
@@ -116,7 +127,7 @@ All unrelated user settings, configuration options, themes, and identifiers are 
 ## 4. Safety & Rollback Architecture
 
 - **Active Process Detection:** Checks `/proc` to guarantee Freebuff is not running before modifying the executable.
-- **Pre-Modification Backup:** Stores byte-exact backups (`freebuff.bak` and `settings.json.bak`) prior to making changes. Clean backups are never overwritten by subsequent runs.
-- **In-Memory Modification:** Validates all signatures, computes replacements, and checks buffer length before writing to disk.
+- **Pre-Modification Backup:** Stores byte-exact backups (`freebuff.bak` and `settings.json.bak`) prior to making changes, and automatically refreshes `freebuff.bak` when an upstream Freebuff update installs a new unpatched binary.
+- **In-Memory Modification:** Validates all signatures, computes exact-length replacements, and verifies buffer length before writing to disk.
 - **Atomic Replacement:** Writes the new executable to a temporary file, sets execution permissions (`0755`), and replaces the original via an atomic rename operation.
-- **Automated Rollback:** Reads back and verifies all 15 signatures post-write; automatically restores original files if any verification check fails.
+- **Automated Rollback:** Reads back and verifies all 17 signatures post-write; automatically restores original files if any verification check fails.

@@ -240,11 +240,24 @@ fn cmd_apply(config: &Config) -> ExitCode {
 
     let backup_mgr = BackupManager::new(&config.binary_path, &config.settings_path);
 
-    println!("\n[2/5] Creating Backups...");
-    match backup_mgr.backup_binary() {
+    println!("\n[2/5] Reading Binary & Creating Backups...");
+    let mut data = match fs::read(&config.binary_path) {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("[-] Failed to read binary: {}", e);
+            return ExitCode::from(1);
+        }
+    };
+
+    let initial_scan = patch::scan_binary(&data);
+    let any_patched = initial_scan
+        .iter()
+        .any(|s| s.state == SignatureState::AlreadyPatched);
+
+    match backup_mgr.backup_binary(!any_patched) {
         Ok(created) => {
             if created {
-                println!("  [+] Binary backup created: {}", backup_mgr.binary_backup_path().display());
+                println!("  [+] Binary backup created/updated: {}", backup_mgr.binary_backup_path().display());
             } else {
                 println!("  [+] Existing clean binary backup preserved: {}", backup_mgr.binary_backup_path().display());
             }
@@ -272,14 +285,6 @@ fn cmd_apply(config: &Config) -> ExitCode {
     }
 
     println!("\n[3/5] Scanning and Patching Binary in Memory...");
-    let mut data = match fs::read(&config.binary_path) {
-        Ok(d) => d,
-        Err(e) => {
-            eprintln!("[-] Failed to read binary: {}", e);
-            return ExitCode::from(1);
-        }
-    };
-
     let orig_len = data.len();
     match patch::apply_patches_in_memory(&mut data) {
         Ok(applied) => {

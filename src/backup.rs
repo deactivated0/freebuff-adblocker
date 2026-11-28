@@ -28,7 +28,9 @@ impl BackupManager {
         self.settings_backup_path.exists()
     }
 
-    pub fn backup_binary(&self) -> io::Result<bool> {
+    /// Back up the target binary. Preserves existing backups unless `refresh_if_size_differs`
+    /// is true and the existing backup is a different size (e.g. after an upstream update).
+    pub fn backup_binary(&self, refresh_if_size_differs: bool) -> io::Result<bool> {
         if !self.binary_path.exists() {
             return Err(io::Error::new(
                 io::ErrorKind::NotFound,
@@ -36,12 +38,14 @@ impl BackupManager {
             ));
         }
 
-        // If backup already exists, preserve the original clean backup
+        let metadata = fs::metadata(&self.binary_path)?;
         if self.binary_backup_path.exists() {
-            return Ok(false);
+            let bak_len = fs::metadata(&self.binary_backup_path)?.len();
+            if !(refresh_if_size_differs && bak_len != metadata.len()) {
+                return Ok(false);
+            }
         }
 
-        let metadata = fs::metadata(&self.binary_path)?;
         let permissions = metadata.permissions();
 
         // Write to temp backup first, then rename

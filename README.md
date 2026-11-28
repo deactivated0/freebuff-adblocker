@@ -4,10 +4,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Linux%20x86__64-lightgrey.svg)]()
 [![Dependencies](https://img.shields.io/badge/dependencies-0%20(std%20only)-brightgreen.svg)]()
-[![Binary Size](https://img.shields.io/badge/release%20binary-~430%20KB-success.svg)]()
+[![Binary Size](https://img.shields.io/badge/release%20binary-~450%20KB-success.svg)]()
 
-> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64.
-> Eliminates all 15 advertisement and survey surfaces, suppresses outbound ad network requests, and synchronizes local preferences with zero external dependencies.
+> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64 (tested on v0.2.36 & v0.2.38).
+> Eliminates all 17 advertisement and survey surfaces using version-resilient structural signatures, suppresses outbound ad network requests, and synchronizes local preferences with zero external dependencies.
 
 ---
 
@@ -30,7 +30,7 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 
 ## Neutralized Advertisement Surfaces
 
-`freebuff-adblocker` comprehensively disables all 15 promotional and telemetry surfaces:
+`freebuff-adblocker` comprehensively disables all 17 promotional, card-ad, survey, and telemetry surfaces using structural wildcard patterns resilient to minified identifier rotation across Freebuff updates:
 
 | # | Surface | Scope | Neutralization Effect |
 |---|---|---|---|
@@ -39,7 +39,7 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 | **03** | Default Settings | Defaults | Sets default runtime configuration to ad-disabled |
 | **04** | Central Ad Dispatcher | Network | Outbound ad retrieval requests return null immediately |
 | **05** | Remote Policy Fetch | Network | Ad policy queries return local control without network calls |
-| **06** | Promotional Dock UI | Terminal UI | Replaces visual promotional banner component with null renderer |
+| **06** | Promotional Dock UI | Terminal UI | Replaces expandable dock component with null renderer |
 | **07** | Composer & Inline Gate | Assistant | Suppresses promotional notices in composer and responses |
 | **08** | Modal Splash Banner | Startup UI | Replaces startup modal dialog with null renderer |
 | **09** | Statusline Ad Display | Status Bar | Removes partner promotions and deal links from bottom bar |
@@ -49,6 +49,8 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 | **13** | Sponsored Task Docks | Workflow Dock | Classifies sponsored proposals as false to prevent dock takeovers |
 | **14** | Developer Surveys | Profile Store | Suppresses developer question builder ("Who pays for your dev tools?") |
 | **15** | Survey Box Container | UI Component | Replaces questionnaire presentation box with null renderer |
+| **16** | Card & Inline Ad Boxes | Ad Cards | Replaces `Ad [Report N]` card, inline, and link renderer with null |
+| **17** | Bottom Dock Ad Wrapper | Dock Wrapper | Neutralizes bottom dock wrapper across control and expandable arms |
 
 For full architectural details and technical analysis, see the [Reverse Engineering Documentation](docs/REVERSE_ENGINEERING.md).
 
@@ -99,19 +101,19 @@ freebuff-patcher [OPTIONS] [COMMAND]
 ### Commands
 
 #### 1. Dry-Run Inspection (`--check`)
-Inspects the executable format, checks running processes, scans for all 15 signatures, and verifies configuration files without modifying anything:
+Inspects the executable format, checks running processes, scans for all 17 signatures, and verifies configuration files without modifying anything:
 ```bash
 ./target/release/freebuff-patcher --check
 ```
 
 #### 2. Apply Patches (`--apply`)
-Backs up original files, applies all 15 byte replacements in memory, atomically replaces the binary, updates settings, and executes terminal smoke tests:
+Backs up original files, applies all 17 byte replacements in memory, atomically replaces the binary, updates settings, and executes terminal smoke tests:
 ```bash
 ./target/release/freebuff-patcher --apply
 ```
 
 #### 3. Verify Active Patches (`--verify`)
-Validates that all 15 patches and settings modifications are currently in effect:
+Validates that all 17 patches and settings modifications are currently in effect:
 ```bash
 ./target/release/freebuff-patcher --verify
 ```
