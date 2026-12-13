@@ -9,20 +9,21 @@ This document describes the architectural analysis, binary structures, and patch
 ### Target Executable
 - **Target Path:** `~/.config/manicode/freebuff`
 - **Target Architecture:** ELF 64-bit LSB (x86-64)
-- **Target Size:** Version-specific (e.g., 138,442,880 bytes in v0.2.36; 138,721,408 bytes in v0.2.38)
+- **Target Size:** Version-specific (e.g., 138,442,880 bytes in v0.2.36; 138,721,408 bytes in v0.2.38; 138,795,136 bytes in v0.2.39)
 - **Engine:** Standalone Bun runtime embedding a bundled virtual asset filesystem (`bunfs`).
 
 ### Bun Executable & Version-Resilient Matching
 Bun single-file executables combine native machine code with an embedded bundle archive and an end-of-file trailer (`\n---- Bun! ----\n`). The trailer encodes fixed byte offsets into the executable:
 - **Size Invariance:** Any shift in file size alters trailer alignment, which breaks bunfs asset lookup and causes Bun to drop to its default command-line interface instead of running the terminal application. All byte replacements must be identical in length to the original signature (`orig.len() == repl.len()`).
-- **Structural Anchor Matching:** Across Freebuff releases (such as v0.2.36 → v0.2.38), minified identifier names rotate while surrounding JS structures and string literals stay constant. `freebuff-patcher` uses SIMD-accelerated literal anchor searches combined with bounded identifier captures (`[A-Za-z0-9_$]{1..=8}`) and tagged comment padding so patches remain valid across minor version bumps.
+- **Structural Anchor Matching:** Across Freebuff releases (v0.2.36 → v0.2.38 → v0.2.39+), minified identifier names rotate while surrounding JS structures and string literals stay constant. `freebuff-patcher` uses SIMD-accelerated literal anchor searches combined with bounded identifier captures (`[A-Za-z0-9_$]{1..=8}`) and tagged comment padding so patches remain valid across minor version bumps.
+- **Version-Scoped Removals:** In v0.2.39, Freebuff removed legacy Codebuff dual-mode switches (`adsEnabled` and `isFreeMode`, surfaces 01–03 and 07). The scanner automatically marks those 4 legacy checks as `NotApplicable` on binaries lacking `adsEnabled`/`isFreeMode` while still requiring all 15 active core/UI/network/hook patches to match uniquely.
 - **Syntax Integrity:** Minified JavaScript bundles frequently chain component declarations with comma operators inside `var` statements. Modifying functions within expressions requires valid `var` bindings (e.g., `fn=()=>null,fn_=(/*...*/)=>`) so strict-mode JS parsing succeeds without errors.
 
 ---
 
 ## 2. Identified Advertisement Surfaces
 
-Analytical inspection of the bundled code identified 17 discrete surfaces where promotional content, partner deals, surveys, or ad-serving network telemetry were integrated.
+Analytical inspection of the bundled code identified 19 discrete surfaces where promotional content, partner deals, surveys, ad hooks, or ad-serving network telemetry were integrated.
 
 ### Surface Breakdown
 
@@ -106,10 +107,20 @@ Analytical inspection of the bundled code identified 17 discrete surfaces where 
     - **Function:** Renders bordered promotional cards (`Ad [Report N]`, headline, description, CTA link) used inside inline assistant responses, control-arm docks, and card fallbacks.
     - **Patch Effect:** Replaced with a `var`-safe null renderer (`fn=()=>null,fn_=(/*c16...*/)=>`), eliminating all card, inline, and link ad boxes.
 
-17. **Bottom Dock Ad Wrapper (`BeA` / `I$$`):**
+17. **Bottom Dock Ad Wrapper (`BeA` / `I$$` / `TE$`):**
     - **Component:** Persistent dock ad wrapper.
     - **Function:** Dispatches bottom dock ad rendering between the `"control"` arm (card renderer) and `"expandable"` arm (dock panel).
     - **Patch Effect:** Replaced with a `var`-safe null renderer (`fn=()=>null,fn_=(/*w17...*/)=>`), short-circuiting the entire bottom ad slot across every arm.
+
+18. **Master `useAds` Hook Dispatcher (`$kA` / `kL$`):**
+    - **Component:** Central React ad hook (`useAds`).
+    - **Function:** Manages initial ad fetching, 60-second ad rotation timers, deferred inline response ad queues, and returned dock/response ad state.
+    - **Patch Effect:** Forces `enabled`, `forceStart`, and `inline` flags to `false` inside the hook initializer while keeping React hook call ordering intact, shutting off all fetches, timers, and state outputs at the source.
+
+19. **Partner Ad Line Component (`Z1H` / `UUH`):**
+    - **Component:** Partner ad banner (`partner-ad-line.tsx`).
+    - **Function:** Renders clickable partner promotions above composer inputs and inside slash command suggestion rows.
+    - **Patch Effect:** Replaced with a `var`-safe null renderer (`fn=()=>null,fn_=(/*p19...*/)=>`).
 
 ---
 
@@ -130,4 +141,4 @@ All unrelated user settings, configuration options, themes, and identifiers are 
 - **Pre-Modification Backup:** Stores byte-exact backups (`freebuff.bak` and `settings.json.bak`) prior to making changes, and automatically refreshes `freebuff.bak` when an upstream Freebuff update installs a new unpatched binary.
 - **In-Memory Modification:** Validates all signatures, computes exact-length replacements, and verifies buffer length before writing to disk.
 - **Atomic Replacement:** Writes the new executable to a temporary file, sets execution permissions (`0755`), and replaces the original via an atomic rename operation.
-- **Automated Rollback:** Reads back and verifies all 17 signatures post-write; automatically restores original files if any verification check fails.
+- **Automated Rollback:** Reads back and verifies all applicable signatures post-write; automatically restores original files if any verification check fails.

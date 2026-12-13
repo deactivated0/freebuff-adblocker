@@ -204,6 +204,7 @@ fn cmd_check(config: &Config) -> ExitCode {
 
     let unpatched_count = scan.iter().filter(|s| s.state == SignatureState::Unpatched).count();
     let patched_count = scan.iter().filter(|s| s.state == SignatureState::AlreadyPatched).count();
+    let na_count = scan.iter().filter(|s| s.state == SignatureState::NotApplicable).count();
     let missing_count = scan.iter().filter(|s| s.state == SignatureState::Missing).count();
     let ambiguous_count = scan.iter().filter(|s| s.state == SignatureState::Ambiguous).count();
 
@@ -213,10 +214,10 @@ fn cmd_check(config: &Config) -> ExitCode {
         return ExitCode::from(1);
     }
 
-    if unpatched_count == 0 && patched_count == ALL_PATCHES.len() {
-        println!("[+] Status: Binary is ALREADY 100% patched!");
+    if unpatched_count == 0 && patched_count + na_count == ALL_PATCHES.len() {
+        println!("[+] Status: Binary is ALREADY 100% patched ({} active, {} N/A for version)!", patched_count, na_count);
     } else {
-        println!("[+] Status: Binary is ready for patching ({} unpatched, {} already patched).", unpatched_count, patched_count);
+        println!("[+] Status: Binary is ready for patching ({} unpatched, {} already patched, {} N/A).", unpatched_count, patched_count, na_count);
         println!("    Run 'freebuff-patcher --apply' to apply changes safely.");
     }
 
@@ -320,13 +321,19 @@ fn cmd_apply(config: &Config) -> ExitCode {
     };
 
     let verify_scan = patch::scan_binary(&written_data);
-    let all_patched = verify_scan.iter().all(|s| s.state == SignatureState::AlreadyPatched);
-    if !all_patched || written_data.len() != orig_len {
+    let all_ok = verify_scan
+        .iter()
+        .all(|s| matches!(s.state, SignatureState::AlreadyPatched | SignatureState::NotApplicable));
+    if !all_ok || written_data.len() != orig_len {
         eprintln!("[-] Post-write verification failed! Rolling back from backup...");
         let _ = backup_mgr.restore_binary();
         return ExitCode::from(1);
     }
-    println!("  [+] Verification confirmed all {} patches are in place.", ALL_PATCHES.len());
+    let active_count = verify_scan
+        .iter()
+        .filter(|s| s.state == SignatureState::AlreadyPatched)
+        .count();
+    println!("  [+] Verification confirmed {} active patches in place.", active_count);
 
     println!("\n[5/5] Updating Local Settings...");
     match settings::update_settings_for_ad_removal(&config.settings_path) {
@@ -349,7 +356,7 @@ fn cmd_apply(config: &Config) -> ExitCode {
 
     println!("\n============================================================");
     println!("[+] SUCCESS: Freebuff ad patcher completed cleanly.");
-    println!("    All {} advertisement surfaces have been neutralized.", ALL_PATCHES.len());
+    println!("    All applicable advertisement surfaces have been neutralized ({} active).", active_count);
     println!("    Backups preserved at:");
     println!("      {}", backup_mgr.binary_backup_path().display());
     if backup_mgr.settings_backup_exists() {
@@ -378,14 +385,20 @@ fn cmd_verify(config: &Config) -> ExitCode {
     let scan = patch::scan_binary(&data);
     print_scan_summary(&scan);
 
-    let all_patched = scan.iter().all(|s| s.state == SignatureState::AlreadyPatched);
+    let all_ok = scan
+        .iter()
+        .all(|s| matches!(s.state, SignatureState::AlreadyPatched | SignatureState::NotApplicable));
     let any_original = scan.iter().any(|s| s.original_count > 0);
 
-    if !all_patched || any_original {
+    if !all_ok || any_original {
         eprintln!("\n[-] Verification FAILED: Binary is not fully patched.");
         return ExitCode::from(1);
     }
-    println!("\n  [+] Binary verification PASSED (all {} patches confirmed active).", ALL_PATCHES.len());
+    let active_count = scan
+        .iter()
+        .filter(|s| s.state == SignatureState::AlreadyPatched)
+        .count();
+    println!("\n  [+] Binary verification PASSED ({} active patches confirmed).", active_count);
 
     println!("\n[2/3] Verifying Local Settings...");
     match settings::inspect_settings(&config.settings_path) {
@@ -472,12 +485,14 @@ fn print_scan_summary(scan: &[PatchScanResult]) {
             SignatureState::AlreadyPatched => "ALREADY PATCHED",
             SignatureState::Missing => "MISSING        ",
             SignatureState::Ambiguous => "AMBIGUOUS      ",
+            SignatureState::NotApplicable => "N/A (REMOVED)  ",
         };
         let symbol = match res.state {
             SignatureState::Unpatched => "[-]",
             SignatureState::AlreadyPatched => "[+]",
             SignatureState::Missing => "[!]",
             SignatureState::Ambiguous => "[?]",
+            SignatureState::NotApplicable => "[~]",
         };
         println!(
             "  {:02}  | {} {} | {:<23} | {}",

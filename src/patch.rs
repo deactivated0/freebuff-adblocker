@@ -4,6 +4,8 @@ pub enum SignatureState {
     AlreadyPatched,
     Missing,
     Ambiguous,
+    /// Legacy-only signature removed in newer upstream Freebuff releases (e.g. v0.2.39+).
+    NotApplicable,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -31,6 +33,7 @@ pub struct Patch {
     pub name: &'static str,
     pub surface: &'static str,
     pub description: &'static str,
+    pub legacy_only: bool,
     pub orig: Pattern,
     pub repl: Pattern,
     pub repl_prefix: &'static [Token],
@@ -39,13 +42,14 @@ pub struct Patch {
     pub repl_suffix: &'static [Token],
 }
 
-pub const ALL_PATCHES: [Patch; 17] = [
+pub const ALL_PATCHES: [Patch; 19] = [
     // Patch 01: Global adsEnabled gate in Freebuff mode
     Patch {
         id: 1,
         name: "uJ_global_ads_enabled",
         surface: "Ad Settings",
         description: "Bypass global adsEnabled logic in Freebuff mode (force false)",
+        legacy_only: true,
         orig: Pattern {
             tokens: &[Token::Cap(0), Token::Lit(b"=()=>{if(CA)return!0;")],
             anchor_idx: 1,
@@ -64,6 +68,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "yyA_allow_ads_disable",
         surface: "Ad Settings",
         description: "Bypass refusal to disable ads in Freebuff mode",
+        legacy_only: true,
         orig: Pattern {
             tokens: &[
                 Token::Cap(0),
@@ -97,6 +102,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "yRA_default_settings",
         surface: "Ad Settings",
         description: "Set default settings initialization adsEnabled to false",
+        legacy_only: true,
         orig: Pattern {
             tokens: &[Token::Cap(0), Token::Lit(b"={mode:\"DEFAULT\",adsEnabled:!0}")],
             anchor_idx: 1,
@@ -115,6 +121,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "hY_ad_request_network",
         surface: "Ad Requests",
         description: "Central ad request builder returns null immediately (no network calls)",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"async function "),
@@ -157,6 +164,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "iaL_ad_policy_fetch",
         surface: "Ad Requests",
         description: "Ad policy and dock arm fetch returns control without network calls",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"async function "),
@@ -197,6 +205,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "fzL_dock_ad_component",
         surface: "Dock Ads",
         description: "Expandable dock ad UI component returns null immediately",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Cap(0),
@@ -230,6 +239,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "dRL_composer_inline_gate",
         surface: "Composer & Inline Ads",
         description: "Force ad suppression gate true for composer and inline response ads",
+        legacy_only: true,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"function "),
@@ -258,6 +268,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "IcA_splash_ad_component",
         surface: "Splash Ads",
         description: "Splash ad UI component returns null immediately",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"function "),
@@ -300,6 +311,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "obA_statusline_ad_component",
         surface: "Statusline Ads",
         description: "Statusline ad UI component returns null immediately",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"function "),
@@ -342,6 +354,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "vkH_display_ads_active",
         surface: "Statusline & Splash Ads",
         description: "Display ads active checker returns false for all placements",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"function "),
@@ -378,6 +391,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "FA$_sponsored_survey",
         surface: "Sponsored Surveys",
         description: "Sponsored survey builder returns null immediately",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"function "),
@@ -412,6 +426,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "r0$_partner_slash_ad",
         surface: "Partner Ads",
         description: "Suppress partner review ad injection in slash command suggestions menu",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"let "),
@@ -454,6 +469,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "BJ_sponsored_proposal_dock",
         surface: "Sponsored Task Docks",
         description: "Sponsored proposal classifier returns false",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"function "),
@@ -482,6 +498,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "MA$_developer_survey",
         surface: "Developer Surveys",
         description: "Developer profile survey builder returns null immediately",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Lit(b"function "),
@@ -514,6 +531,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "_1$_survey_box_component",
         surface: "Survey UI Component",
         description: "Survey box UI component returns null immediately",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Cap(0),
@@ -542,12 +560,13 @@ pub const ALL_PATCHES: [Patch; 17] = [
         pad_tag: Some(b"b15"),
         repl_suffix: &[Token::Lit(b";")],
     },
-    // Patch 16: Ad card / inline / link box renderer (renders `Ad [Report N]` boxes)
+    // Patch 16: Ad card / inline / link box renderer (renders `Ad [Report N]` / `Ad` boxes)
     Patch {
         id: 16,
         name: "p1H_ad_card_inline_component",
         surface: "Card & Inline Ad Boxes",
         description: "Card, inline, and link ad box renderer returns null immediately",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Cap(0),
@@ -581,6 +600,7 @@ pub const ALL_PATCHES: [Patch; 17] = [
         name: "I$$_ad_dock_wrapper_component",
         surface: "Bottom Dock Ad Wrapper",
         description: "Bottom dock ad wrapper returns null across control and expandable arms",
+        legacy_only: false,
         orig: Pattern {
             tokens: &[
                 Token::Cap(0),
@@ -606,6 +626,72 @@ pub const ALL_PATCHES: [Patch; 17] = [
             Token::Lit(b"_=("),
         ],
         pad_tag: Some(b"w17"),
+        repl_suffix: &[Token::Lit(b")=>")],
+    },
+    // Patch 18: Master useAds React hook kill-switch
+    Patch {
+        id: 18,
+        name: "kL$_use_ads_hook_disable",
+        surface: "Ad Hook Dispatcher",
+        description: "Disable enabled, forceStart, and inline flags in master useAds hook",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Cap(0),
+                Token::Lit(b"=(H)=>{let A=H?.enabled??!0,$=H?.forceStart??!1,L=H?.provider??\"gravity\",_=H?.surface,f=H?.inline??!1"),
+            ],
+            anchor_idx: 1,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Cap(0),
+                Token::Lit(b"=(H)=>{let A=!1/*k18_____*/,$=!1/*___________*/,L=H?.provider??\"gravity\",_=H?.surface,f=!1/*_______*/"),
+            ],
+            anchor_idx: 1,
+        },
+        repl_prefix: &[
+            Token::Backref(0),
+            Token::Lit(b"=(H)=>{let A=!1/*k18_____*/,$=!1/*___________*/,L=H?.provider??\"gravity\",_=H?.surface,f=!1/*_______*/"),
+        ],
+        pad_tag: None,
+        repl_suffix: &[],
+    },
+    // Patch 19: Partner ad line banner component (composer intent & slash menu items)
+    Patch {
+        id: 19,
+        name: "UUH_partner_ad_line_component",
+        surface: "Partner Ad Banner",
+        description: "Partner ad line UI component returns null immediately",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Cap(0),
+                Token::Lit(b"=({ad:H,width:A,selected:$,activateRef:L,reportClick:_="),
+                Token::Cap(1),
+                Token::Lit(b",open:f="),
+                Token::Cap(2),
+                Token::Lit(b"})=>"),
+            ],
+            anchor_idx: 1,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Cap(0),
+                Token::Lit(b"=()=>null,"),
+                Token::Backref(0),
+                Token::Lit(b"_=(/*p19"),
+                Token::Underscores,
+                Token::Lit(b"*/)=>"),
+            ],
+            anchor_idx: 3,
+        },
+        repl_prefix: &[
+            Token::Backref(0),
+            Token::Lit(b"=()=>null,"),
+            Token::Backref(0),
+            Token::Lit(b"_=("),
+        ],
+        pad_tag: Some(b"p19"),
         repl_suffix: &[Token::Lit(b")=>")],
     },
 ];
@@ -834,7 +920,32 @@ pub fn build_replacement(data: &[u8], patch: &Patch, m: &PatternMatch) -> Result
     Ok(out)
 }
 
+fn contains_subslice(haystack: &[u8], needle: &[u8]) -> bool {
+    if needle.is_empty() || haystack.len() < needle.len() {
+        return false;
+    }
+    let first = needle[0];
+    let nlen = needle.len();
+    let mut off = 0;
+    while off + nlen <= haystack.len() {
+        let search_end = haystack.len() - nlen + 1;
+        let Some(rel) = haystack[off..search_end].iter().position(|&b| b == first) else {
+            break;
+        };
+        let pos = off + rel;
+        if &haystack[pos..pos + nlen] == needle {
+            return true;
+        }
+        off = pos + 1;
+    }
+    false
+}
+
 pub fn scan_binary(data: &[u8]) -> Vec<PatchScanResult> {
+    // Freebuff >= v0.2.39 removed `adsEnabled` and `isFreeMode` legacy toggle checks upstream.
+    let has_legacy_flags =
+        contains_subslice(data, b"adsEnabled") || contains_subslice(data, b"isFreeMode");
+
     ALL_PATCHES
         .iter()
         .map(|patch| {
@@ -850,6 +961,8 @@ pub fn scan_binary(data: &[u8]) -> Vec<PatchScanResult> {
                 SignatureState::AlreadyPatched
             } else if orig_count > 1 || repl_count > 1 || (orig_count > 0 && repl_count > 0) {
                 SignatureState::Ambiguous
+            } else if patch.legacy_only && !has_legacy_flags {
+                SignatureState::NotApplicable
             } else {
                 SignatureState::Missing
             };
@@ -894,7 +1007,7 @@ pub fn apply_patches_in_memory(data: &mut [u8]) -> Result<usize, String> {
                 let repl_bytes = build_replacement(data, &res.patch, &m)?;
                 planned.push((start, repl_bytes));
             }
-            SignatureState::AlreadyPatched => {}
+            SignatureState::AlreadyPatched | SignatureState::NotApplicable => {}
             SignatureState::Ambiguous => {
                 return Err(format!(
                     "Signature #{} ({}) is ambiguous: found {} originals, {} replacements",
@@ -941,13 +1054,15 @@ mod tests {
             15 => b"_1$=({width:H})=>{let A=YU((L)=>L.survey);if(!YU((L)=>L.eligible)||!A||A.status!==\"asking\")return null;return Z(tiL,{state:A,width:H})};",
             16 => b"b0H=({ad:H,width:A,variant:$=\"card\",onClick:L,onImpression:_})=>",
             17 => b"BeA=({ad:H,onClick:A,onImpression:$,arm:L=\"control\",expanded:_=!1,chordHint:f,panelRows:I=0,onToggle:D,onDockClick:E,onClose:M})=>",
+            18 => b"$kA=(H)=>{let A=H?.enabled??!0,$=H?.forceStart??!1,L=H?.provider??\"gravity\",_=H?.surface,f=H?.inline??!1",
+            19 => b"Z1H=({ad:H,width:A,selected:$,activateRef:L,reportClick:_=GDH,open:f=rf})=>",
             _ => unreachable!(),
         }
     }
 
     #[test]
-    fn test_all_17_patches_have_unique_ids_and_valid_anchors() {
-        assert_eq!(ALL_PATCHES.len(), 17);
+    fn test_all_19_patches_have_unique_ids_and_valid_anchors() {
+        assert_eq!(ALL_PATCHES.len(), 19);
         for (idx, patch) in ALL_PATCHES.iter().enumerate() {
             assert_eq!(patch.id, idx + 1);
             assert!(matches!(patch.orig.tokens[patch.orig.anchor_idx], Token::Lit(_)));
@@ -971,7 +1086,7 @@ mod tests {
         }
 
         let applied = apply_patches_in_memory(&mut buf).expect("apply must succeed");
-        assert_eq!(applied, 17);
+        assert_eq!(applied, 19);
         assert_eq!(buf.len(), orig_len);
 
         let scan_after = scan_binary(&buf);

@@ -6,8 +6,8 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0%20(std%20only)-brightgreen.svg)]()
 [![Binary Size](https://img.shields.io/badge/release%20binary-~450%20KB-success.svg)]()
 
-> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64 (tested on v0.2.36 & v0.2.38).
-> Eliminates all 17 advertisement and survey surfaces using version-resilient structural signatures, suppresses outbound ad network requests, and synchronizes local preferences with zero external dependencies.
+> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64 (tested on v0.2.36, v0.2.38 & v0.2.39).
+> Eliminates all 19 advertisement, hook, card-ad, and survey surfaces (15 active core surfaces + 4 legacy toggles removed in v0.2.39+) using version-resilient structural signatures, suppresses outbound ad network requests, and synchronizes local preferences with zero external dependencies.
 
 ---
 
@@ -30,17 +30,17 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 
 ## Neutralized Advertisement Surfaces
 
-`freebuff-adblocker` comprehensively disables all 17 promotional, card-ad, survey, and telemetry surfaces using structural wildcard patterns resilient to minified identifier rotation across Freebuff updates:
+`freebuff-adblocker` comprehensively disables all 19 promotional, hook, card-ad, survey, and telemetry surfaces using structural wildcard patterns resilient to minified identifier rotation across Freebuff updates:
 
 | # | Surface | Scope | Neutralization Effect |
 |---|---|---|---|
-| **01** | Global Ad State | Settings | Forces global `adsEnabled` logic to evaluate to false |
-| **02** | Deactivation Gate | Policy | Bypasses policy check preventing ad deactivation |
-| **03** | Default Settings | Defaults | Sets default runtime configuration to ad-disabled |
+| **01** | Global Ad State | Settings *(≤0.2.38)* | Forces global `adsEnabled` logic to evaluate to false |
+| **02** | Deactivation Gate | Policy *(≤0.2.38)* | Bypasses policy check preventing ad deactivation |
+| **03** | Default Settings | Defaults *(≤0.2.38)* | Sets default runtime configuration to ad-disabled |
 | **04** | Central Ad Dispatcher | Network | Outbound ad retrieval requests return null immediately |
 | **05** | Remote Policy Fetch | Network | Ad policy queries return local control without network calls |
 | **06** | Promotional Dock UI | Terminal UI | Replaces expandable dock component with null renderer |
-| **07** | Composer & Inline Gate | Assistant | Suppresses promotional notices in composer and responses |
+| **07** | Composer & Inline Gate | Assistant *(≤0.2.38)* | Suppresses promotional notices in composer and responses |
 | **08** | Modal Splash Banner | Startup UI | Replaces startup modal dialog with null renderer |
 | **09** | Statusline Ad Display | Status Bar | Removes partner promotions and deal links from bottom bar |
 | **10** | Display Ad Registry | Client Core | Forces ad surface active check to return false for all placements |
@@ -49,8 +49,10 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 | **13** | Sponsored Task Docks | Workflow Dock | Classifies sponsored proposals as false to prevent dock takeovers |
 | **14** | Developer Surveys | Profile Store | Suppresses developer question builder ("Who pays for your dev tools?") |
 | **15** | Survey Box Container | UI Component | Replaces questionnaire presentation box with null renderer |
-| **16** | Card & Inline Ad Boxes | Ad Cards | Replaces `Ad [Report N]` card, inline, and link renderer with null |
+| **16** | Card & Inline Ad Boxes | Ad Cards | Replaces `Ad [Report N]` / `Ad` CTA card, inline, and link renderer with null |
 | **17** | Bottom Dock Ad Wrapper | Dock Wrapper | Neutralizes bottom dock wrapper across control and expandable arms |
+| **18** | Ad Hook Dispatcher | React Core | Forces `enabled`, `forceStart`, and `inline` to false inside master `useAds` hook |
+| **19** | Partner Ad Banner | Partner UI | Replaces partner ad line component with null renderer |
 
 For full architectural details and technical analysis, see the [Reverse Engineering Documentation](docs/REVERSE_ENGINEERING.md).
 
@@ -101,19 +103,19 @@ freebuff-patcher [OPTIONS] [COMMAND]
 ### Commands
 
 #### 1. Dry-Run Inspection (`--check`)
-Inspects the executable format, checks running processes, scans for all 17 signatures, and verifies configuration files without modifying anything:
+Inspects the executable format, checks running processes, scans for all 19 signatures, and verifies configuration files without modifying anything:
 ```bash
 ./target/release/freebuff-patcher --check
 ```
 
 #### 2. Apply Patches (`--apply`)
-Backs up original files, applies all 17 byte replacements in memory, atomically replaces the binary, updates settings, and executes terminal smoke tests:
+Backs up original files, applies all applicable byte replacements in memory, atomically replaces the binary, updates settings, and executes terminal smoke tests:
 ```bash
 ./target/release/freebuff-patcher --apply
 ```
 
 #### 3. Verify Active Patches (`--verify`)
-Validates that all 17 patches and settings modifications are currently in effect:
+Validates that all applicable patches and settings modifications are currently in effect:
 ```bash
 ./target/release/freebuff-patcher --verify
 ```

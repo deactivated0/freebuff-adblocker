@@ -49,7 +49,7 @@ freebuff-patcher/
 ├── README.md                   # Public documentation and usage guide
 ├── SKILL.md                    # This maintenance manual for AI agents
 ├── docs/
-│   └── REVERSE_ENGINEERING.md  # Detailed technical breakdown of all 17 ad and survey surfaces
+│   └── REVERSE_ENGINEERING.md  # Detailed technical breakdown of all 19 ad, hook, and survey surfaces
 ├── src/
 │   ├── lib.rs                  # Library entrypoint, ELF format validation, version detection
 │   ├── main.rs                 # CLI dispatch (--check, --apply, --verify, --restore, --help)
@@ -86,7 +86,7 @@ When a new Freebuff release is detected:
    ./target/release/freebuff-patcher --check
    ```
 2. **Examine Scan Output:**
-   - If all 17 signatures show `UNPATCHED`, the structural matcher succeeded on the new release. Proceed with `--apply`.
+   - If all applicable signatures show `UNPATCHED` (or `N/A` for `legacy_only` switches), the structural matcher succeeded on the new release. Proceed with `--apply`.
    - If any signature shows `MISSING` or `AMBIGUOUS`:
      - Inspect the new binary bundle to locate the modified variable or function names for that specific ad surface.
      - Extract a unique signature with sufficient surrounding context.

@@ -48,13 +48,17 @@ fn synthetic_sample(patch_id: usize, rotated: bool) -> &'static [u8] {
         (16, true) => b"p1H=({ad:H,width:A,variant:$=\"card\",onClick:L,onImpression:_})=>",
         (17, false) => b"BeA=({ad:H,onClick:A,onImpression:$,arm:L=\"control\",expanded:_=!1,chordHint:f,panelRows:I=0,onToggle:D,onDockClick:E,onClose:M})=>",
         (17, true) => b"I$$=({ad:H,onClick:A,onImpression:$,arm:L=\"control\",expanded:_=!1,chordHint:f,panelRows:I=0,onToggle:D,onDockClick:E,onClose:M})=>",
+        (18, false) => b"$kA=(H)=>{let A=H?.enabled??!0,$=H?.forceStart??!1,L=H?.provider??\"gravity\",_=H?.surface,f=H?.inline??!1",
+        (18, true) => b"kL$=(H)=>{let A=H?.enabled??!0,$=H?.forceStart??!1,L=H?.provider??\"gravity\",_=H?.surface,f=H?.inline??!1",
+        (19, false) => b"Z1H=({ad:H,width:A,selected:$,activateRef:L,reportClick:_=GDH,open:f=rf})=>",
+        (19, true) => b"UUH=({ad:H,width:A,selected:$,activateRef:L,reportClick:_=nEH,open:f=pD})=>",
         _ => unreachable!(),
     }
 }
 
 #[test]
-fn test_all_17_patches_across_versions_and_length_invariant() {
-    assert_eq!(ALL_PATCHES.len(), 17);
+fn test_all_19_patches_across_versions_and_length_invariant() {
+    assert_eq!(ALL_PATCHES.len(), 19);
     for (i, p) in ALL_PATCHES.iter().enumerate() {
         assert_eq!(p.id, i + 1, "Patch ID should match 1-based index");
     }
@@ -68,10 +72,46 @@ fn test_all_17_patches_across_versions_and_length_invariant() {
         }
         let orig_len = buf.len();
         let applied = patch::apply_patches_in_memory(&mut buf).expect("apply must succeed");
-        assert_eq!(applied, 17);
+        assert_eq!(applied, 19);
         assert_eq!(buf.len(), orig_len);
         let scan = patch::scan_binary(&buf);
         for res in &scan {
+            assert_eq!(res.state, SignatureState::AlreadyPatched);
+        }
+    }
+}
+
+#[test]
+fn test_v0239_without_legacy_flags_applies_15_core_patches() {
+    let mut buf = Vec::new();
+    for patch in &ALL_PATCHES {
+        if patch.legacy_only {
+            continue;
+        }
+        buf.extend_from_slice(b"var z=");
+        buf.extend_from_slice(synthetic_sample(patch.id, true));
+        buf.extend_from_slice(b"\n");
+    }
+
+    let orig_len = buf.len();
+    let scan_before = patch::scan_binary(&buf);
+    for res in &scan_before {
+        if res.patch.legacy_only {
+            assert_eq!(res.state, SignatureState::NotApplicable);
+        } else {
+            assert_eq!(res.state, SignatureState::Unpatched);
+        }
+    }
+
+    let applied = patch::apply_patches_in_memory(&mut buf).expect("v0.2.39 apply must succeed");
+    assert_eq!(applied, 15);
+    assert_eq!(buf.len(), orig_len);
+
+    let scan_after = patch::scan_binary(&buf);
+    for res in &scan_after {
+        if res.patch.legacy_only {
+            assert_eq!(res.state, SignatureState::NotApplicable);
+        } else {
             assert_eq!(res.state, SignatureState::AlreadyPatched);
         }
     }
@@ -91,7 +131,7 @@ fn test_missing_signature_aborts_patching() {
     }
 
     let scan = patch::scan_binary(&buf);
-    assert_eq!(scan.len(), 17);
+    assert_eq!(scan.len(), 19);
     let patch5_scan = scan.iter().find(|s| s.patch.id == 5).unwrap();
     assert_eq!(patch5_scan.state, SignatureState::Missing);
 
@@ -151,7 +191,7 @@ fn test_idempotent_patching_and_detection() {
 
     // Apply patches
     let applied = patch::apply_patches_in_memory(&mut buf).expect("first apply must succeed");
-    assert_eq!(applied, 17);
+    assert_eq!(applied, 19);
     assert_eq!(buf.len(), orig_len, "Binary length must not change");
 
     // 2nd scan: all already patched
