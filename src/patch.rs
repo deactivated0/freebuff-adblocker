@@ -12,9 +12,9 @@ pub enum SignatureState {
 pub enum Token {
     /// Fixed literal byte sequence.
     Lit(&'static [u8]),
-    /// Captures a minified JS identifier (`[A-Za-z0-9_$]{1..=8}`) into slot `0..4`.
+    /// Captures a minified JS identifier (`[A-Za-z0-9_$]{1..=8}`) into slot `0..6`.
     Cap(u8),
-    /// Matches or emits the identifier previously captured in slot `0..4`.
+    /// Matches or emits the identifier previously captured in slot `0..6`.
     Backref(u8),
     /// Matches one or more `_` padding bytes inside a comment marker.
     Underscores,
@@ -42,7 +42,7 @@ pub struct Patch {
     pub repl_suffix: &'static [Token],
 }
 
-pub const ALL_PATCHES: [Patch; 19] = [
+pub const ALL_PATCHES: [Patch; 26] = [
     // Patch 01: Global adsEnabled gate in Freebuff mode
     Patch {
         id: 1,
@@ -694,9 +694,292 @@ pub const ALL_PATCHES: [Patch; 19] = [
         pad_tag: Some(b"p19"),
         repl_suffix: &[Token::Lit(b")=>")],
     },
+    // Patch 20: Remove Codebuff commit attribution guidance from run_terminal_command description
+    Patch {
+        id: 20,
+        name: "wMA_commit_attribution",
+        surface: "Commit Attribution",
+        description: "Always use the no-attribution footer text in wMA (no Generated with Codebuff / Co-Authored-By guidance)",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Lit(b"function "),
+                Token::Cap(0),
+                Token::Lit(b"(H){return "),
+                Token::Cap(1),
+                Token::Lit(b".concat(H.attribution?"),
+                Token::Cap(2),
+                Token::Lit(b":"),
+                Token::Cap(3),
+            ],
+            anchor_idx: 4,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Lit(b"function "),
+                Token::Cap(0),
+                Token::Lit(b"(H){return "),
+                Token::Cap(1),
+                Token::Lit(b".concat("),
+                Token::Cap(3),
+                Token::Lit(b"/*a20"),
+                Token::Underscores,
+                Token::Lit(b"*/"),
+            ],
+            anchor_idx: 4,
+        },
+        repl_prefix: &[
+            Token::Lit(b"function "),
+            Token::Backref(0),
+            Token::Lit(b"(H){return "),
+            Token::Backref(1),
+            Token::Lit(b".concat("),
+            Token::Backref(3),
+        ],
+        pad_tag: Some(b"a20"),
+        repl_suffix: &[],
+    },
+    // Patch 21: Sponsored proposal polling network fetch (GET /api/v1/ads/proposal)
+    Patch {
+        id: 21,
+        name: "awA_sponsored_proposal_fetch",
+        surface: "Sponsored Task Docks",
+        description: "Short-circuit sponsored proposal polling endpoint to return absent without network calls",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Lit(b"async function "),
+                Token::Cap(0),
+                Token::Lit(b"(H,A){let $=/^workspace:([0-9a-f-]{36})$/i.exec(H)?.[1],L=$?null:"),
+                Token::Cap(1),
+                Token::Lit(b"(H);if(!L&&!$)return{status:\"unavailable\"};"),
+            ],
+            anchor_idx: 2,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Lit(b"async function "),
+                Token::Cap(0),
+                Token::Lit(b"(H,A){return{status:\"absent\"};/*p21"),
+                Token::Underscores,
+                Token::Lit(b"*/"),
+            ],
+            anchor_idx: 2,
+        },
+        repl_prefix: &[
+            Token::Lit(b"async function "),
+            Token::Backref(0),
+            Token::Lit(b"(H,A){return{status:\"absent\"};"),
+        ],
+        pad_tag: Some(b"p21"),
+        repl_suffix: &[],
+    },
+    // Patch 22: Survey startup fetcher (blocks GET /api/profile-survey & GET /api/sponsored-survey)
+    Patch {
+        id: 22,
+        name: "eM$_profile_survey_start",
+        surface: "Survey Network",
+        description: "Return immediately from survey startup loader to block profile and sponsored survey requests",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Lit(b"async function "),
+                Token::Cap(0),
+                Token::Lit(b"(H){if("),
+                Token::Cap(1),
+                Token::Lit(b")return;"),
+                Token::Backref(1),
+                Token::Lit(b"=!0;try{let A=await "),
+                Token::Cap(2),
+                Token::Lit(b"().getState(),$=H??Date.now(),"),
+            ],
+            anchor_idx: 8,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Lit(b"async function "),
+                Token::Cap(0),
+                Token::Lit(b"(H){return;/*"),
+                Token::Underscores,
+                Token::Lit(b"*/"),
+                Token::Cap(1),
+                Token::Lit(b"=!0;try{let A=await "),
+                Token::Cap(2),
+                Token::Lit(b"().getState(),$=H??Date.now(),"),
+            ],
+            anchor_idx: 2,
+        },
+        repl_prefix: &[
+            Token::Lit(b"async function "),
+            Token::Backref(0),
+            Token::Lit(b"(H){return;"),
+        ],
+        pad_tag: Some(b""),
+        repl_suffix: &[
+            Token::Backref(1),
+            Token::Lit(b"=!0;try{let A=await "),
+            Token::Backref(2),
+            Token::Lit(b"().getState(),$=H??Date.now(),"),
+        ],
+    },
+    // Patch 23: Ad engagement telemetry reporter (POST /api/v1/ads/engagement)
+    Patch {
+        id: 23,
+        name: "iRL_ad_engagement_post",
+        surface: "Ad Telemetry",
+        description: "Return immediately from ad engagement POST reporter",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Lit(b"async function "),
+                Token::Cap(0),
+                Token::Lit(b"(H){if("),
+                Token::Cap(1),
+                Token::Lit(b")return;try{let A="),
+                Token::Cap(2),
+                Token::Lit(b"();if(!A)return;let $=await "),
+                Token::Cap(3),
+                Token::Lit(b"(()=>fetch(`${"),
+                Token::Cap(4),
+                Token::Lit(b"}/api/v1/ads/engagement`"),
+            ],
+            anchor_idx: 10,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Lit(b"async function "),
+                Token::Cap(0),
+                Token::Lit(b"(H){return;/*"),
+                Token::Underscores,
+                Token::Lit(b"*/try{let A="),
+                Token::Cap(2),
+                Token::Lit(b"();if(!A)return;let $=await "),
+                Token::Cap(3),
+                Token::Lit(b"(()=>fetch(`${"),
+                Token::Cap(4),
+                Token::Lit(b"}/api/v1/ads/engagement`"),
+            ],
+            anchor_idx: 2,
+        },
+        repl_prefix: &[
+            Token::Lit(b"async function "),
+            Token::Backref(0),
+            Token::Lit(b"(H){return;"),
+        ],
+        pad_tag: Some(b""),
+        repl_suffix: &[
+            Token::Lit(b"try{let A="),
+            Token::Backref(2),
+            Token::Lit(b"();if(!A)return;let $=await "),
+            Token::Backref(3),
+            Token::Lit(b"(()=>fetch(`${"),
+            Token::Backref(4),
+            Token::Lit(b"}/api/v1/ads/engagement`"),
+        ],
+    },
+    // Patch 24: Ad click-return telemetry reporter (POST /api/v1/ads/click-return)
+    Patch {
+        id: 24,
+        name: "JsL_ad_click_return_post",
+        surface: "Ad Telemetry",
+        description: "Return immediately from ad click-return POST reporter",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Lit(b"function "),
+                Token::Cap(0),
+                Token::Lit(b"(H,A){let $="),
+                Token::Cap(1),
+                Token::Lit(b"();if(!$)return;fetch(`${"),
+                Token::Cap(2),
+                Token::Lit(b"}/api/v1/ads/click-return`"),
+            ],
+            anchor_idx: 6,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Lit(b"function "),
+                Token::Cap(0),
+                Token::Lit(b"(H,A){return;/*c24"),
+                Token::Underscores,
+                Token::Lit(b"*/fetch(`${"),
+                Token::Cap(2),
+                Token::Lit(b"}/api/v1/ads/click-return`"),
+            ],
+            anchor_idx: 2,
+        },
+        repl_prefix: &[
+            Token::Lit(b"function "),
+            Token::Backref(0),
+            Token::Lit(b"(H,A){return;"),
+        ],
+        pad_tag: Some(b"c24"),
+        repl_suffix: &[
+            Token::Lit(b"fetch(`${"),
+            Token::Backref(2),
+            Token::Lit(b"}/api/v1/ads/click-return`"),
+        ],
+    },
+    // Patch 25: Sponsored proposal block UI component
+    Patch {
+        id: 25,
+        name: "c0$_sponsored_proposal_block",
+        surface: "Sponsored Task Docks",
+        description: "Sponsored proposal dock UI block component returns null immediately",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[
+                Token::Cap(0),
+                Token::Lit(b"=({block:H,availableWidth:A,run:$=null})=>"),
+            ],
+            anchor_idx: 1,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Cap(0),
+                Token::Lit(b"=()=>null,"),
+                Token::Backref(0),
+                Token::Lit(b"_=(/*b25"),
+                Token::Underscores,
+                Token::Lit(b"*/)=>"),
+            ],
+            anchor_idx: 3,
+        },
+        repl_prefix: &[
+            Token::Backref(0),
+            Token::Lit(b"=()=>null,"),
+            Token::Backref(0),
+            Token::Lit(b"_=("),
+        ],
+        pad_tag: Some(b"b25"),
+        repl_suffix: &[Token::Lit(b")=>")],
+    },
+    // Patch 26: Survey events telemetry sender (POST /api/survey-events)
+    Patch {
+        id: 26,
+        name: "BaL_survey_events_post",
+        surface: "Survey Network",
+        description: "Return immediately inside survey events POST sender",
+        legacy_only: false,
+        orig: Pattern {
+            tokens: &[Token::Lit(b"return async(_)=>{let f=$();if(!f)return;try{let I=await L(`${A}${")],
+            anchor_idx: 0,
+        },
+        repl: Pattern {
+            tokens: &[
+                Token::Lit(b"return async(_)=>{return;/*e26"),
+                Token::Underscores,
+                Token::Lit(b"*/try{let I=await L(`${A}${"),
+            ],
+            anchor_idx: 0,
+        },
+        repl_prefix: &[Token::Lit(b"return async(_)=>{return;")],
+        pad_tag: Some(b"e26"),
+        repl_suffix: &[Token::Lit(b"try{let I=await L(`${A}${")],
+    },
 ];
 
-type Captures = [Option<(usize, usize)>; 4];
+type Captures = [Option<(usize, usize)>; 6];
 
 #[derive(Debug, Clone)]
 pub struct PatternMatch {
@@ -729,7 +1012,7 @@ fn match_pattern_at_anchor(data: &[u8], pattern: &Pattern, anchor_pos: usize) ->
         _ => return None,
     };
 
-    let mut caps: Captures = [None; 4];
+    let mut caps: Captures = [None; 6];
 
     // 1. Walk backwards for tokens[..anchor_idx]
     let mut left = anchor_pos;
@@ -970,7 +1253,7 @@ pub fn scan_binary(data: &[u8]) -> Vec<PatchScanResult> {
             let (orig_off, orig_len, orig_caps) = if let Some(first) = orig_matches.first() {
                 (Some(first.start), Some(first.end - first.start), first.caps)
             } else {
-                (None, None, [None; 4])
+                (None, None, [None; 6])
             };
 
             let repl_off = repl_matches.first().map(|m| m.start);
@@ -1056,13 +1339,20 @@ mod tests {
             17 => b"BeA=({ad:H,onClick:A,onImpression:$,arm:L=\"control\",expanded:_=!1,chordHint:f,panelRows:I=0,onToggle:D,onDockClick:E,onClose:M})=>",
             18 => b"$kA=(H)=>{let A=H?.enabled??!0,$=H?.forceStart??!1,L=H?.provider??\"gravity\",_=H?.surface,f=H?.inline??!1",
             19 => b"Z1H=({ad:H,width:A,selected:$,activateRef:L,reportClick:_=GDH,open:f=rf})=>",
+            20 => b"function wMA(H){return dh$.concat(H.attribution?lh$:nh$,oh$)}",
+            21 => b"async function awA(H,A){let $=/^workspace:([0-9a-f-]{36})$/i.exec(H)?.[1],L=$?null:vxH(H);if(!L&&!$)return{status:\"unavailable\"};",
+            22 => b"async function eM$(H){if(cM$)return;cM$=!0;try{let A=await dM$().getState(),$=H??Date.now(),",
+            23 => b"async function iRL(H){if(Qu)return;try{let A=rL();if(!A)return;let $=await tg(()=>fetch(`${XM}/api/v1/ads/engagement`",
+            24 => b"function JsL(H,A){let $=rL();if(!$)return;fetch(`${XM}/api/v1/ads/click-return`",
+            25 => b"c0$=({block:H,availableWidth:A,run:$=null})=>",
+            26 => b"return async(_)=>{let f=$();if(!f)return;try{let I=await L(`${A}${",
             _ => unreachable!(),
         }
     }
 
     #[test]
-    fn test_all_19_patches_have_unique_ids_and_valid_anchors() {
-        assert_eq!(ALL_PATCHES.len(), 19);
+    fn test_all_26_patches_have_unique_ids_and_valid_anchors() {
+        assert_eq!(ALL_PATCHES.len(), 26);
         for (idx, patch) in ALL_PATCHES.iter().enumerate() {
             assert_eq!(patch.id, idx + 1);
             assert!(matches!(patch.orig.tokens[patch.orig.anchor_idx], Token::Lit(_)));
@@ -1086,7 +1376,7 @@ mod tests {
         }
 
         let applied = apply_patches_in_memory(&mut buf).expect("apply must succeed");
-        assert_eq!(applied, 19);
+        assert_eq!(applied, 26);
         assert_eq!(buf.len(), orig_len);
 
         let scan_after = scan_binary(&buf);

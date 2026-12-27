@@ -9,7 +9,7 @@ This document describes the architectural analysis, binary structures, and patch
 ### Target Executable
 - **Target Path:** `~/.config/manicode/freebuff`
 - **Target Architecture:** ELF 64-bit LSB (x86-64)
-- **Target Size:** Version-specific (e.g., 138,442,880 bytes in v0.2.36; 138,721,408 bytes in v0.2.38; 138,795,136 bytes in v0.2.39)
+- **Target Size:** Version-specific (e.g., 138,442,880 bytes in v0.2.36; 138,721,408 bytes in v0.2.38; 138,795,136 bytes in v0.2.39 `linux-x64`; 137,840,768 bytes in v0.2.39 `linux-x64-baseline`)
 - **Engine:** Standalone Bun runtime embedding a bundled virtual asset filesystem (`bunfs`).
 
 ### Bun Executable & Version-Resilient Matching
@@ -23,7 +23,7 @@ Bun single-file executables combine native machine code with an embedded bundle 
 
 ## 2. Identified Advertisement Surfaces
 
-Analytical inspection of the bundled code identified 19 discrete surfaces where promotional content, partner deals, surveys, ad hooks, or ad-serving network telemetry were integrated.
+Analytical inspection of the bundled code identified 26 discrete surfaces where promotional content, partner deals, surveys, attribution guidance, ad hooks, or ad/survey telemetry endpoints were integrated.
 
 ### Surface Breakdown
 
@@ -121,6 +121,41 @@ Analytical inspection of the bundled code identified 19 discrete surfaces where 
     - **Component:** Partner ad banner (`partner-ad-line.tsx`).
     - **Function:** Renders clickable partner promotions above composer inputs and inside slash command suggestion rows.
     - **Patch Effect:** Replaced with a `var`-safe null renderer (`fn=()=>null,fn_=(/*p19...*/)=>`).
+
+20. **Commit Attribution Guidance (`wMA`):**
+    - **Component:** Terminal command tool description builder.
+    - **Function:** Conditionally appends `Generated with Codebuff` / `Co-Authored-By` git commit attribution guidance.
+    - **Patch Effect:** Always selects the no-attribution branch (`nh$`), removing promotional commit footer text.
+
+21. **Sponsored Proposal Polling Fetch (`viA` / `awA`):**
+    - **Component:** Sponsored proposal API client (`sponsored-proposal-api.ts`).
+    - **Function:** Polls `GET /api/v1/ads/proposal` every 30 seconds for sponsored task offers.
+    - **Patch Effect:** Returns `{status:"absent"}` immediately before any network call fires.
+
+22. **Survey Startup Loader (`OA$` / `eM$`):**
+    - **Component:** Profile/sponsored survey store initializer (`profile-survey-store.ts`).
+    - **Function:** Fetches `GET /api/profile-survey` and `GET /api/sponsored-survey` on session start.
+    - **Patch Effect:** Inserts an early `return;` before the guard/fetch block, stopping both survey GET requests at startup while keeping braces balanced.
+
+23. **Ad Engagement Telemetry (`iRL`):**
+    - **Component:** Ad engagement reporter.
+    - **Function:** Sends `POST /api/v1/ads/engagement` telemetry payloads.
+    - **Patch Effect:** Inserts an early `return;` inside the function body, eliminating outbound engagement posts.
+
+24. **Ad Click-Return Telemetry (`JsL`):**
+    - **Component:** Ad click-return reporter.
+    - **Function:** Sends `POST /api/v1/ads/click-return` telemetry payloads.
+    - **Patch Effect:** Returns immediately before calling `fetch(...)`.
+
+25. **Sponsored Proposal Dock UI Block (`c0$`):**
+    - **Component:** Sponsored proposal block renderer (`sponsored-proposal-block.tsx`).
+    - **Function:** Renders sponsored proposal cards and triggers display acknowledgements (`POST /api/v1/ads/proposal/.../display`).
+    - **Patch Effect:** Replaced with a `var`-safe null renderer (`fn=()=>null,fn_=(/*b25...*/)=>`).
+
+26. **Survey Events Telemetry (`BaL`):**
+    - **Component:** Survey event sender.
+    - **Function:** Sends `POST /api/survey-events` telemetry (`question_viewed`, `answered`, `dismissed`, `abandoned`).
+    - **Patch Effect:** Returns immediately inside the returned async closure before issuing any `POST`.
 
 ---
 

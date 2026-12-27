@@ -6,8 +6,8 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0%20(std%20only)-brightgreen.svg)]()
 [![Binary Size](https://img.shields.io/badge/release%20binary-~450%20KB-success.svg)]()
 
-> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64 (tested on v0.2.36, v0.2.38 & v0.2.39).
-> Eliminates all 19 advertisement, hook, card-ad, and survey surfaces (15 active core surfaces + 4 legacy toggles removed in v0.2.39+) using version-resilient structural signatures, suppresses outbound ad network requests, and synchronizes local preferences with zero external dependencies.
+> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64 (tested on v0.2.36, v0.2.38 & v0.2.39 `linux-x64` / `linux-x64-baseline`).
+> Eliminates all 26 advertisement, hook, card-ad, survey, attribution, and telemetry surfaces (22 active core surfaces + 4 legacy toggles removed in v0.2.39+) using version-resilient structural signatures, suppresses outbound ad/survey network requests, and synchronizes local preferences with zero external dependencies.
 
 ---
 
@@ -20,9 +20,9 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 ### Why `freebuff-adblocker`?
 
 - **100% Native Rust:** Built with Rust Edition 2024 using only the standard library. No Python runtime, Node.js, or third-party crates required.
-- **Microscopic Footprint:** Produces a stripped ~430 KB release binary with instant startup and fast scanning (<3 seconds across the 138 MB executable).
-- **Zero Outbound Ad Telemetry:** Short-circuits network dispatchers for ad retrieval and tracking.
-- **Bun Runtime Safe:** Freebuff is packaged as a standalone [Bun](https://bun.sh) binary with a fixed file trailer. `freebuff-adblocker` uses byte-exact in-place patching to preserve file size (exactly 138,442,880 bytes), maintaining runtime integrity.
+- **Microscopic Footprint:** Produces a stripped ~460 KB release binary with instant startup and fast scanning across the ~138 MB executable.
+- **Zero Outbound Ad/Survey Telemetry:** Short-circuits network dispatchers for ad retrieval, proposal polling, survey loading, engagement, click-return, and survey events.
+- **Bun Runtime Safe:** Freebuff is packaged as a standalone [Bun](https://bun.sh) binary with a fixed file trailer. `freebuff-adblocker` uses exact-length in-place patching to preserve exact byte size across every release and target (`linux-x64` and `linux-x64-baseline`), maintaining runtime integrity.
 - **Safety First:** Defaults to dry-run mode, refuses to modify binaries while Freebuff is running, generates clean backups, and supports one-command rollback (`--restore`).
 - **Preserves Normal Terminal Workflows:** Retains full slash-command autocompletion, terminal themes, settings, and assistant capabilities.
 
@@ -30,7 +30,7 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 
 ## Neutralized Advertisement Surfaces
 
-`freebuff-adblocker` comprehensively disables all 19 promotional, hook, card-ad, survey, and telemetry surfaces using structural wildcard patterns resilient to minified identifier rotation across Freebuff updates:
+`freebuff-adblocker` comprehensively disables all 26 promotional, hook, card-ad, survey, attribution, and telemetry surfaces using structural wildcard patterns resilient to minified identifier rotation across Freebuff updates:
 
 | # | Surface | Scope | Neutralization Effect |
 |---|---|---|---|
@@ -53,6 +53,13 @@ Freebuff Terminal incorporates promotional banners, modal splash dialogs, status
 | **17** | Bottom Dock Ad Wrapper | Dock Wrapper | Neutralizes bottom dock wrapper across control and expandable arms |
 | **18** | Ad Hook Dispatcher | React Core | Forces `enabled`, `forceStart`, and `inline` to false inside master `useAds` hook |
 | **19** | Partner Ad Banner | Partner UI | Replaces partner ad line component with null renderer |
+| **20** | Commit Attribution | Tool Prompt | Forces no-attribution branch in git commit instructions |
+| **21** | Sponsored Proposal Poll | Network | `GET /api/v1/ads/proposal` returns `{status:"absent"}` without fetching |
+| **22** | Survey Startup Loader | Network | Early return prevents `GET /api/profile-survey` & `GET /api/sponsored-survey` |
+| **23** | Ad Engagement Telemetry | Telemetry | Early return blocks `POST /api/v1/ads/engagement` |
+| **24** | Click-Return Telemetry | Telemetry | Early return blocks `POST /api/v1/ads/click-return` |
+| **25** | Sponsored Proposal Block | UI Component | Replaces sponsored proposal dock block component with null renderer |
+| **26** | Survey Events Telemetry | Telemetry | Early return blocks `POST /api/survey-events` |
 
 For full architectural details and technical analysis, see the [Reverse Engineering Documentation](docs/REVERSE_ENGINEERING.md).
 
@@ -103,7 +110,7 @@ freebuff-patcher [OPTIONS] [COMMAND]
 ### Commands
 
 #### 1. Dry-Run Inspection (`--check`)
-Inspects the executable format, checks running processes, scans for all 19 signatures, and verifies configuration files without modifying anything:
+Inspects the executable format, checks running processes, scans for all 26 signatures, and verifies configuration files without modifying anything:
 ```bash
 ./target/release/freebuff-patcher --check
 ```

@@ -52,13 +52,26 @@ fn synthetic_sample(patch_id: usize, rotated: bool) -> &'static [u8] {
         (18, true) => b"kL$=(H)=>{let A=H?.enabled??!0,$=H?.forceStart??!1,L=H?.provider??\"gravity\",_=H?.surface,f=H?.inline??!1",
         (19, false) => b"Z1H=({ad:H,width:A,selected:$,activateRef:L,reportClick:_=GDH,open:f=rf})=>",
         (19, true) => b"UUH=({ad:H,width:A,selected:$,activateRef:L,reportClick:_=nEH,open:f=pD})=>",
+        (20, false) => b"function wMA(H){return dh$.concat(H.attribution?lh$:nh$,oh$)}",
+        (20, true) => b"function vMA(H){return zh$.concat(H.attribution?rh$:sh$,th$)}",
+        (21, false) => b"async function viA(H,A){let $=/^workspace:([0-9a-f-]{36})$/i.exec(H)?.[1],L=$?null:aGH(H);if(!L&&!$)return{status:\"unavailable\"};",
+        (21, true) => b"async function awA(H,A){let $=/^workspace:([0-9a-f-]{36})$/i.exec(H)?.[1],L=$?null:vxH(H);if(!L&&!$)return{status:\"unavailable\"};",
+        (22, false) => b"async function OA$(H){if(YA$)return;YA$=!0;try{let A=await KA$().getState(),$=H??Date.now(),",
+        (22, true) => b"async function eM$(H){if(cM$)return;cM$=!0;try{let A=await dM$().getState(),$=H??Date.now(),",
+        (23, false) => b"async function aRL(H){if(Zu)return;try{let A=sL();if(!A)return;let $=await ug(()=>fetch(`${YM}/api/v1/ads/engagement`",
+        (23, true) => b"async function iRL(H){if(Qu)return;try{let A=rL();if(!A)return;let $=await tg(()=>fetch(`${XM}/api/v1/ads/engagement`",
+        (24, false) => b"function KsL(H,A){let $=sL();if(!$)return;fetch(`${YM}/api/v1/ads/click-return`",
+        (24, true) => b"function JsL(H,A){let $=rL();if(!$)return;fetch(`${XM}/api/v1/ads/click-return`",
+        (25, false) => b"d0$=({block:H,availableWidth:A,run:$=null})=>",
+        (25, true) => b"c0$=({block:H,availableWidth:A,run:$=null})=>",
+        (26, _) => b"return async(_)=>{let f=$();if(!f)return;try{let I=await L(`${A}${",
         _ => unreachable!(),
     }
 }
 
 #[test]
-fn test_all_19_patches_across_versions_and_length_invariant() {
-    assert_eq!(ALL_PATCHES.len(), 19);
+fn test_all_26_patches_across_versions_and_length_invariant() {
+    assert_eq!(ALL_PATCHES.len(), 26);
     for (i, p) in ALL_PATCHES.iter().enumerate() {
         assert_eq!(p.id, i + 1, "Patch ID should match 1-based index");
     }
@@ -72,7 +85,7 @@ fn test_all_19_patches_across_versions_and_length_invariant() {
         }
         let orig_len = buf.len();
         let applied = patch::apply_patches_in_memory(&mut buf).expect("apply must succeed");
-        assert_eq!(applied, 19);
+        assert_eq!(applied, 26);
         assert_eq!(buf.len(), orig_len);
         let scan = patch::scan_binary(&buf);
         for res in &scan {
@@ -82,7 +95,7 @@ fn test_all_19_patches_across_versions_and_length_invariant() {
 }
 
 #[test]
-fn test_v0239_without_legacy_flags_applies_15_core_patches() {
+fn test_v0239_without_legacy_flags_applies_22_core_patches() {
     let mut buf = Vec::new();
     for patch in &ALL_PATCHES {
         if patch.legacy_only {
@@ -104,7 +117,7 @@ fn test_v0239_without_legacy_flags_applies_15_core_patches() {
     }
 
     let applied = patch::apply_patches_in_memory(&mut buf).expect("v0.2.39 apply must succeed");
-    assert_eq!(applied, 15);
+    assert_eq!(applied, 22);
     assert_eq!(buf.len(), orig_len);
 
     let scan_after = patch::scan_binary(&buf);
@@ -131,7 +144,7 @@ fn test_missing_signature_aborts_patching() {
     }
 
     let scan = patch::scan_binary(&buf);
-    assert_eq!(scan.len(), 19);
+    assert_eq!(scan.len(), 26);
     let patch5_scan = scan.iter().find(|s| s.patch.id == 5).unwrap();
     assert_eq!(patch5_scan.state, SignatureState::Missing);
 
@@ -191,7 +204,7 @@ fn test_idempotent_patching_and_detection() {
 
     // Apply patches
     let applied = patch::apply_patches_in_memory(&mut buf).expect("first apply must succeed");
-    assert_eq!(applied, 19);
+    assert_eq!(applied, 26);
     assert_eq!(buf.len(), orig_len, "Binary length must not change");
 
     // 2nd scan: all already patched

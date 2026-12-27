@@ -49,7 +49,7 @@ freebuff-patcher/
 ├── README.md                   # Public documentation and usage guide
 ├── SKILL.md                    # This maintenance manual for AI agents
 ├── docs/
-│   └── REVERSE_ENGINEERING.md  # Detailed technical breakdown of all 19 ad, hook, and survey surfaces
+│   └── REVERSE_ENGINEERING.md  # Detailed technical breakdown of all 26 ad, hook, survey, attribution, and telemetry surfaces
 ├── src/
 │   ├── lib.rs                  # Library entrypoint, ELF format validation, version detection
 │   ├── main.rs                 # CLI dispatch (--check, --apply, --verify, --restore, --help)
