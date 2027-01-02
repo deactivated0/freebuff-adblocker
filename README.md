@@ -6,7 +6,7 @@
 [![Dependencies](https://img.shields.io/badge/dependencies-0%20(std%20only)-brightgreen.svg)]()
 [![Binary Size](https://img.shields.io/badge/release%20binary-~450%20KB-success.svg)]()
 
-> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64 (tested on v0.2.36, v0.2.38 & v0.2.39 `linux-x64` / `linux-x64-baseline`).
+> A 100% native Rust binary patcher and ad-removal utility for **Freebuff Terminal** on Linux x86_64 (tested on v0.2.36, v0.2.38, v0.2.39 `linux-x64` / `linux-x64-baseline` & v0.2.40 `linux-x64`).
 > Eliminates all 26 advertisement, hook, card-ad, survey, attribution, and telemetry surfaces (22 active core surfaces + 4 legacy toggles removed in v0.2.39+) using version-resilient structural signatures, suppresses outbound ad/survey network requests, and synchronizes local preferences with zero external dependencies.
 
 ---

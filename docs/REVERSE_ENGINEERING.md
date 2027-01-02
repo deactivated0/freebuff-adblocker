@@ -9,7 +9,7 @@ This document describes the architectural analysis, binary structures, and patch
 ### Target Executable
 - **Target Path:** `~/.config/manicode/freebuff`
 - **Target Architecture:** ELF 64-bit LSB (x86-64)
-- **Target Size:** Version-specific (e.g., 138,442,880 bytes in v0.2.36; 138,721,408 bytes in v0.2.38; 138,795,136 bytes in v0.2.39 `linux-x64`; 137,840,768 bytes in v0.2.39 `linux-x64-baseline`)
+- **Target Size:** Version-specific (e.g., 138,442,880 bytes in v0.2.36; 138,721,408 bytes in v0.2.38; 138,795,136 bytes in v0.2.39 `linux-x64`; 137,840,768 bytes in v0.2.39 `linux-x64-baseline`; 138,848,384 bytes in v0.2.40 `linux-x64`)
 - **Engine:** Standalone Bun runtime embedding a bundled virtual asset filesystem (`bunfs`).
 
 ### Bun Executable & Version-Resilient Matching
